@@ -11,7 +11,8 @@ import { fixturesEnabled } from './fixtures.ts';
 const RESI_2026 = 'tblMhiNP4OO3h3oA';
 const RESI_SALES = 'tblDTh0lmtTgrwH1'; // 🎉Sales Declaration_Resi New Case FYE26
 const CI_TARGETS = 'tbliUv5oMV1AVWCS';
-const CI_SE = 'tblpBSsofNilaC3G'; // SE 2026
+const CI_SE = 'tblpBSsofNilaC3G'; // SE 2026: meetings and site visits
+const CI_SC = 'tblzXPsCnekj79AM'; // SC 2026: closed sales
 
 const describe = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const yearOf = (ms: number | null) => (ms == null ? null : new Date(ms + 8 * 3600_000).getUTCFullYear());
@@ -119,16 +120,25 @@ export function closedSince(recs: LarkRecord[], since: number) {
   return { by, undated };
 }
 
+/** Columns closedSince reads that no row in the table has. Lark leaves empty cells out, so "missing" = never filled or misnamed. */
+export function missingColumns(recs: LarkRecord[]): { missing: string[]; seen: string[] } {
+  const seen = new Set(recs.flatMap((r) => Object.keys(r.fields ?? {})));
+  return { missing: ['Client Status', 'Sales PIC', 'Total Project Value', 'Closed Date'].filter((c) => !seen.has(c)), seen: [...seen].sort() };
+}
+
 export async function loadCi(): Promise<SalesData<CiTarget[]>> {
-  // Consultants, their targets and pipeline from the Target table; closed sales this financial year from SE 2026.
+  // Consultants, their targets and pipeline from the Target table; closed sales this financial year from SC 2026.
   const warnings: string[] = [];
   const [targets, cases] = await Promise.all([
     read(CI_BASE, CI_TARGETS).catch((e) => (warnings.push(`Could not read the C&I "Target" table: ${describe(e)}`), [])),
-    read(CI_BASE, CI_SE).catch((e) => (warnings.push(`Could not read closed sales from "SE 2026": ${describe(e)}`), [])),
+    read(CI_BASE, CI_SC).catch((e) => (warnings.push(`Could not read closed sales from "SC 2026": ${describe(e)}`), null)),
   ]);
+  const rows = cases ?? [];
   const { start, label } = financialYear(Date.now());
-  const { by, undated } = closedSince(cases, start);
-  if (undated) warnings.push(`${undated} Closed Sales ${undated === 1 ? 'row has' : 'rows have'} no Closed Date in "SE 2026", so ${undated === 1 ? 'it is' : 'they are'} left out of ${label} sales.`);
+  const { by, undated } = closedSince(rows, start);
+  const { missing, seen } = missingColumns(rows);
+  if (cases && missing.length) warnings.push(`"SC 2026" has no ${missing.map((c) => `"${c}"`).join(', ')} column (or it is empty in every row). Columns found: ${seen.join(', ') || 'none'}.`);
+  else if (undated) warnings.push(`${undated} Closed Sales ${undated === 1 ? 'row has' : 'rows have'} no Closed Date in "SC 2026", so ${undated === 1 ? 'it is' : 'they are'} left out of ${label} sales.`);
   return {
     generatedAt: Date.now(),
     rows: targets.map(mapTarget).map((t) => {

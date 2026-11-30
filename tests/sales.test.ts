@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { closedSince, mapCiEvents, mapResi, mapResiSale, mapTarget } from '../lib/data/sales.ts';
+import { closedSince, missingColumns, mapCiEvents, mapResi, mapResiSale, mapTarget } from '../lib/data/sales.ts';
 import { financialYear, resiByPerson, resiEvents, resiSalesStats, salesSummary, yearPace } from '../lib/sales-model.ts';
 
 const amy = [{ id: 'ou_a', name: 'Amy' }];
@@ -87,6 +87,11 @@ test('C&I closed sales: per Sales PIC, only from 1 Sep 2026, whatever the status
   assert.deepEqual(by.get('ou_a'), { rm: 150_000, kwp: 20, n: 2 });
   assert.deepEqual(by.get('ou_b'), { rm: 70_000, kwp: 10, n: 1 });
   assert.equal(undated, 1);
+});
+
+test('C&I closed sales: names the columns SC 2026 is missing', () => {
+  const r = { record_id: 'x', fields: { 'Client Status': 'Closed Sales', 'Sales PIC': amy, 'Close Date': 1 } };
+  assert.deepEqual(missingColumns([r]), { missing: ['Total Project Value', 'Closed Date'], seen: ['Client Status', 'Close Date', 'Sales PIC'] });
 });
 
 test('licensing: resi ATAP rows and C&I per-authority rows, summary and stale flag', async () => {

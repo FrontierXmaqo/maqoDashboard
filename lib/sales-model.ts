@@ -8,6 +8,8 @@ export const RESI_LARK_URL = `https://bsgyt70achks.sg.larksuite.com/base/${RESI_
 export const CI_LARK_URL = `https://bsgyt70achks.sg.larksuite.com/base/${CI_BASE}?table=tbliUv5oMV1AVWCS&view=vewh2hE6ug`;
 
 export const CI_SE_LARK_URL = `https://bsgyt70achks.sg.larksuite.com/base/${CI_BASE}?table=tblpBSsofNilaC3G`;
+/** SC 2026: where C&I closed sales are counted. */
+export const CI_SC_LARK_URL = `https://bsgyt70achks.sg.larksuite.com/base/${CI_BASE}?table=tblzXPsCnekj79AM&view=vewxy3TAFg`;
 export const RESI_DASHBOARD_URL = `https://bsgyt70achks.sg.larksuite.com/base/${RESI_BASE}?table=blk3AnnvgKEkruI9`;
 export const RESI_SALES_BASE = 'Hp9sbVJg8aHPIZs4U2FlpCMMgpd';
 export const RESI_SALES_LARK_URL = `https://bsgyt70achks.sg.larksuite.com/base/${RESI_SALES_BASE}?table=tblDTh0lmtTgrwH1`;
@@ -121,7 +123,7 @@ export type ResiProject = {
 export type CiTarget = {
   sales: PersonRef[];
   target: number | null;
-  /** Closed sales (RM) this financial year, from SE 2026 (Closed Date on or after 1 Sep). */
+  /** Closed sales (RM) this financial year, from SC 2026 (Closed Date on or after 1 Sep). */
   achievement: number;
   closedKwp: number;
   hotRm: number;
