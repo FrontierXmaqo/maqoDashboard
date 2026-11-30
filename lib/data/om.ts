@@ -22,8 +22,13 @@ export function cell(type: number, v: unknown): string {
   return display(v);
 }
 
-/** Columns in Lark's order, rows as display text. Pure, so it is testable without Lark. */
-export function buildOm(fields: LarkField[], records: LarkRecord[]): Omit<OmData, 'warning'> {
+/** Key columns, in display order. Matched by name prefix ("Estimated" covers the due-date column). */
+export const OM_COLUMNS = ['Task', 'PROJECT NAME (handover)', 'Project Status (Handover)', 'Task Status', 'Priority', 'Task Responsible', 'Start date', 'Estimated'];
+
+/** Key columns only, rows as display text. Falls back to every column if none match. Pure, so it is testable without Lark. */
+export function buildOm(all: LarkField[], records: LarkRecord[]): Omit<OmData, 'warning'> {
+  const picked = OM_COLUMNS.map((k) => all.find((f) => f.field_name === k) ?? all.find((f) => f.field_name.toLowerCase().startsWith(k.toLowerCase()))).filter((f): f is LarkField => !!f);
+  const fields = picked.length ? picked : all;
   return {
     columns: fields.map((f) => f.field_name),
     rows: records.map((r) => ({ id: r.record_id, cells: fields.map((f) => cell(f.type, r.fields?.[f.field_name])) })),
