@@ -31,8 +31,8 @@ export function buildOm(fields: LarkField[], records: LarkRecord[]): Omit<OmData
 }
 
 export async function loadOm(): Promise<OmData> {
-  // Same Base as the task tables unless LARK_OM_BASE_TOKEN says otherwise.
-  const base = process.env.LARK_OM_BASE_TOKEN?.trim() || process.env.LARK_BASE_TOKEN?.trim() || '';
+  // Base tokens are not secrets (they appear in every shared URL). Env var wins if set.
+  const base = process.env.LARK_OM_BASE_TOKEN?.trim() || 'RWH1bCxpda3SfSswCYzlWmc5gsb';
   try {
     const [fields, records] = await cached('om:table', READ_CACHE_SECONDS, () =>
       Promise.all([listFields(base, OM_TABLE), searchAllRecords(base, OM_TABLE)]),
