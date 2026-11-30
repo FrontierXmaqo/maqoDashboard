@@ -14,10 +14,11 @@ export const RESI_SALES_LARK_URL = `https://bsgyt70achks.sg.larksuite.com/base/$
 
 /**
  * Residential team target per financial year (Sep to Aug), as set by the CEO Office. FYE 2026/27: RM 10M.
- * C&I targets are not here: they come from the C&I Target table in Lark.
+ * C&I department total is RM 30M; each consultant's own target still comes from the C&I Target table in Lark.
  * shortcut: edited in code, move to a target table in Lark when the team wants to change it themselves.
  */
 export const RESI_FY_TARGET = 10_000_000;
+export const CI_FY_TARGET = 30_000_000;
 export const RESI_MONTHLY_TARGET = RESI_FY_TARGET / 12;
 const FY_START_MONTH = 8; // September, 0-based
 
@@ -180,7 +181,7 @@ export function salesSummary(resi: ResiProject[], resiSales: ResiSale[], targets
   const rl = resi.filter((r) => r.year === ry && !(r.status ?? '').startsWith('CANCEL'));
   const ci = targets.filter((t) => t.sales[0]);
   const sum = (f: (t: CiTarget) => number) => ci.reduce((s, t) => s + f(t), 0);
-  const target = sum((t) => t.target ?? 0);
+  const target = CI_FY_TARGET;
   const closedRm = sum((t) => t.achievement);
   const alerts: SalesSummary['alerts'] = [];
   if (rs.fyRm < rs.fyTarget * rs.fyPace * 0.9) alerts.push({ text: `Residential ${rs.fyLabel}: RM ${(rs.fyRm / 1e6).toFixed(2)}M sold, about RM ${((rs.fyTarget * rs.fyPace) / 1e6).toFixed(2)}M expected by now`, href: '/residential' });

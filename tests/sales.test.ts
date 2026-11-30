@@ -43,7 +43,8 @@ test('overview summary uses the latest year, skips cancelled projects and C&I ro
   const s = salesSummary([r(2026, 5, 'COMPLETED'), r(2026, 9, 'CANCEL BY CLIENT'), r(2025, 7, null)], [], [t(amy, 1000, 100), t([], 5000, 999)], [], Date.UTC(2026, 9, 12));
   assert.equal(s.resi?.kwp, 5);
   assert.equal(s.resi?.projects, 1);
-  assert.deepEqual(s.ci, { closedRm: 100, closedKwp: 0, closedN: 0, target: 1000, hotRm: 40, pipelineRm: 0 });
+  // Department target is the fixed RM 30M, not the sum of consultant targets.
+  assert.deepEqual(s.ci, { closedRm: 100, closedKwp: 0, closedN: 0, target: 30_000_000, hotRm: 40, pipelineRm: 0 });
   assert.deepEqual(s.alerts.map((x) => x.href), ['/residential', '/ci']); // no resi sales yet, behind pace
   assert.equal(s.people.length, 1);
   assert.equal(s.people[0].dept, 'C&I');
