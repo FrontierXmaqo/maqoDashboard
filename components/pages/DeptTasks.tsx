@@ -4,11 +4,12 @@ import { useData } from '../DataProvider';
 import { Avatar, StagePill } from '../ui';
 import { personInDept, taskInDept } from '../../lib/model';
 import { Kpi } from './SalesBits';
+import type { ReactNode } from 'react';
 
 const real = (n: string) => n !== 'No project';
 
 /** One department: who is working on which projects and tasks. Same layout as the Department Views prototype. */
-export default function DeptTasks({ dept }: { dept: string }) {
+export default function DeptTasks({ dept, table }: { dept: string; table?: ReactNode }) {
   const { M, open } = useData();
   const tasks = M.sTasks.filter((t) => taskInDept(t, dept));
   const openTasks = tasks.filter((t) => !t.done).sort((a, b) => a.projectNames.localeCompare(b.projectNames) || a.title.localeCompare(b.title));
@@ -54,7 +55,7 @@ export default function DeptTasks({ dept }: { dept: string }) {
           )}
         </div>
       </section>
-      <section className="card" aria-labelledby="h-dt">
+      {table ?? <section className="card" aria-labelledby="h-dt">
         <h2 id="h-dt">{dept} tasks in progress, by project</h2>
         <div className="tbl">
           <table>
@@ -75,7 +76,7 @@ export default function DeptTasks({ dept }: { dept: string }) {
             </tbody>
           </table>
         </div>
-      </section>
+      </section>}
     </>
   );
 }
