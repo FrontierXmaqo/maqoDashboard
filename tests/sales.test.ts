@@ -90,6 +90,12 @@ test('C&I closed sales: per Sales PIC, only from 1 Sep 2026, whatever the status
   assert.equal(undated, 2);
 });
 
+test('C&I closed sales: column names match whatever the case or spacing', () => {
+  const r = { record_id: 'y', created_time: Date.UTC(2026, 9, 1), fields: { 'Client status ': 'Closed Sales', 'sales  PIC': amy, 'Total project value': 5000 } };
+  assert.deepEqual(closedSince([r], 0).by.get('ou_a'), { rm: 5000, kwp: 0, n: 1 });
+  assert.deepEqual(missingColumns([r]).missing, []);
+});
+
 test('C&I closed sales: names the columns SC 2026 is missing', () => {
   const r = { record_id: 'x', fields: { 'Client Status': 'Closed Sales', 'Sales PIC': amy, 'Close Date': 1 } };
   assert.deepEqual(missingColumns([r]), { missing: ['Total Project Value'], seen: ['Client Status', 'Close Date', 'Sales PIC'] });
