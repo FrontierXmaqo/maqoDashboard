@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { closedCounts, mapCiEvents, mapResi, mapResiSale, mapTarget } from '../lib/data/sales.ts';
-import { financialYear, resiByPerson, resiEvents, resiSalesStats, salesSummary } from '../lib/sales-model.ts';
+import { financialYear, resiByPerson, resiEvents, resiSalesStats, salesSummary, yearPace } from '../lib/sales-model.ts';
 
 const amy = [{ id: 'ou_a', name: 'Amy' }];
 const ben = [{ id: 'ou_b', name: 'Ben' }];
@@ -49,7 +49,7 @@ test('overview summary uses the latest year, skips cancelled projects and C&I ro
   assert.equal(s.people[0].dept, 'C&I');
 });
 
-test('residential sales: financial year from September, this month, and RM 1M a month target', () => {
+test('residential sales: financial year from September, this month, and RM 10M a year target', () => {
   const now = Date.UTC(2026, 9, 12); // 12 Oct 2026
   assert.equal(financialYear(now).label, 'FYE 2026/27');
   assert.equal(financialYear(Date.UTC(2026, 7, 31)).label, 'FYE 2025/26');
@@ -58,9 +58,17 @@ test('residential sales: financial year from September, this month, and RM 1M a 
   assert.equal(st.monthRm, 88800);
   assert.equal(st.fyRm, 354276); // Sep + Oct, June is last financial year
   assert.equal(st.fyCases, 2);
-  assert.equal(st.fyTarget, 12_000_000);
+  assert.equal(st.fyTarget, 10_000_000);
   assert.equal(st.byMonth.at(-1)?.rm, 88800);
   assert.equal(st.byPerson[0].kwp, 14);
+});
+
+test('year pace runs Sep to Aug for both Residential and C&I', () => {
+  const kl = (y: number, m: number, d: number) => Date.UTC(y, m, d) - 8 * 3600_000; // midnight Malaysia time
+  assert.equal(yearPace(kl(2026, 8, 1)), 0); // 1 Sep 2026: start of FYE 2026/27
+  assert.ok(Math.abs(yearPace(kl(2027, 2, 1)) - 0.496) < 0.01); // 1 Mar 2027: about halfway
+  assert.ok(yearPace(kl(2027, 7, 31)) > 0.99); // 31 Aug 2027: year almost done
+  assert.equal(yearPace(kl(2027, 8, 1)), 0); // 1 Sep 2027: next year starts
 });
 
 test('closed deals are counted per Sales PIC, whatever the status spacing', () => {

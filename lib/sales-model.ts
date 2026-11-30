@@ -13,10 +13,12 @@ export const RESI_SALES_BASE = 'Hp9sbVJg8aHPIZs4U2FlpCMMgpd';
 export const RESI_SALES_LARK_URL = `https://bsgyt70achks.sg.larksuite.com/base/${RESI_SALES_BASE}?table=tblDTh0lmtTgrwH1`;
 
 /**
- * Residential team target, RM per month, as set by the CEO Office. The financial year starts in September.
+ * Residential team target per financial year (Sep to Aug), as set by the CEO Office. FYE 2026/27: RM 10M.
+ * C&I targets are not here: they come from the C&I Target table in Lark.
  * shortcut: edited in code, move to a target table in Lark when the team wants to change it themselves.
  */
-export const RESI_MONTHLY_TARGET = 1_000_000;
+export const RESI_FY_TARGET = 10_000_000;
+export const RESI_MONTHLY_TARGET = RESI_FY_TARGET / 12;
 const FY_START_MONTH = 8; // September, 0-based
 
 /** Residential FLOW stages in order; the 2026 table's Stage No. formula numbers them 1 to 11. */
@@ -82,8 +84,8 @@ export function resiSalesStats(list: ResiSale[], now: number): ResiSalesStats {
     fyRm: fy.reduce((a, s) => a + s.price, 0),
     fyKwp: fy.reduce((a, s) => a + (s.kwp ?? 0), 0),
     fyCases: fy.length,
-    fyTarget: RESI_MONTHLY_TARGET * 12,
-    fyPace: Math.min(1, (now - start) / (365.25 * 864e5)),
+    fyTarget: RESI_FY_TARGET,
+    fyPace: yearPace(now),
     byMonth,
     byPerson: [...people.values()].sort((a, b) => b.rm - a.rm),
   };
@@ -91,9 +93,8 @@ export function resiSalesStats(list: ResiSale[], now: number): ResiSalesStats {
 
 /** Fraction of the year gone by at `ms` (Malaysia time), for "where should we be today" marks. */
 export function yearPace(ms: number): number {
-  const d = new Date(ms + 8 * 3600_000);
-  const y = d.getUTCFullYear();
-  return (d.getTime() - Date.UTC(y, 0, 1)) / (Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1));
+  // Financial year, 1 Sep to 31 Aug (Malaysia time), for both Residential and C&I.
+  return Math.min(1, (ms - financialYear(ms).start) / (365.25 * 864e5));
 }
 
 export type ResiProject = {
