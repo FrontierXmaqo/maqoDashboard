@@ -6,33 +6,9 @@ import { searchAllRecords, type LarkRecord } from '../lark/records.ts';
 import { cached } from './cache.ts';
 import { datetime, display, single, users } from './parse.ts';
 import { priorityOf, stageOf } from './mapTask.ts';
-import type { PersonRef, Priority, Stage } from '../types.ts';
+import { todayMYT, type OmData, type OmTask } from '../om.ts';
 
 export const OM_TABLE = 'tbl4SnFNnWXEi6jj';
-
-export type OmTask = {
-  id: string;
-  title: string;
-  project: string;
-  handover: string;
-  statusRaw: string | null;
-  stage: Stage;
-  omStage: boolean;
-  priority: Priority;
-  people: PersonRef[];
-  deadline: number | null;
-};
-
-export type OmData = { tasks: OmTask[]; today: number; warning: string | null };
-
-const DAY = 86_400_000;
-const MYT = 8 * 3_600_000;
-
-/** Start of today in Malaysia time, as ms. */
-export const todayMYT = (now = Date.now()) => Math.floor((now + MYT) / DAY) * DAY - MYT;
-
-/** Whole days from today to the deadline: negative = late. */
-export const daysLeft = (deadline: number, today: number) => Math.floor((deadline + MYT) / DAY) - Math.floor((today + MYT) / DAY);
 
 export function mapOmTask(rec: LarkRecord): OmTask {
   const f = rec.fields ?? {};

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useData } from '../DataProvider';
 import { Avatar, Bar, NotSet, PrioTag, StagePill } from '../ui';
 import { personInDept } from '../../lib/model';
-import { daysLeft, type OmData, type OmTask } from '../../lib/data/om';
+import { daysLeft, type OmData, type OmTask } from '../../lib/om';
 import type { PersonRef } from '../../lib/types';
 import { Kpi } from './SalesBits';
 

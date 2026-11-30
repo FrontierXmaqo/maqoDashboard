@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { daysLeft, mapOmTask, todayMYT } from '../lib/data/om.ts';
+import { mapOmTask } from '../lib/data/om.ts';
+import { daysLeft, todayMYT } from '../lib/om.ts';
 
 test('O&M task: reads the key Lark columns', () => {
   const t = mapOmTask({
