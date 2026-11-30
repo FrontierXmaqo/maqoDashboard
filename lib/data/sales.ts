@@ -98,8 +98,8 @@ export async function loadResi(): Promise<SalesData<{ projects: ResiProject[]; s
 
 /**
  * C&I closed sales per Sales PIC open_id, counted the way the Target table does (Client Status = Closed Sales,
- * Total Project Value), but only deals with a Closed Date on or after `since`. Closed rows without a
- * Closed Date are counted in `undated` so the page can say they were left out.
+ * Total Project Value), but only deals dated on or after `since`. The date is Closed Date, or when it is empty
+ * the date the row was added in Lark; those are counted in `undated` so the page can say so.
  */
 export function closedSince(recs: LarkRecord[], since: number) {
   const by = new Map<string, { rm: number; kwp: number; n: number }>();
@@ -107,8 +107,9 @@ export function closedSince(recs: LarkRecord[], since: number) {
   for (const r of recs) {
     const f = r.fields ?? {};
     if (!(single(f['Client Status']) ?? '').trim().toLowerCase().startsWith('closed')) continue;
-    const at = datetime(f['Closed Date']);
-    if (at == null) undated++;
+    const closed = datetime(f['Closed Date']);
+    if (closed == null) undated++;
+    const at = closed ?? r.created_time ?? null;
     const id = users(f['Sales PIC'])[0]?.openId;
     if (at == null || at < since || !id) continue;
     const row = by.get(id) ?? { rm: 0, kwp: 0, n: 0 };
@@ -123,7 +124,8 @@ export function closedSince(recs: LarkRecord[], since: number) {
 /** Columns closedSince reads that no row in the table has. Lark leaves empty cells out, so "missing" = never filled or misnamed. */
 export function missingColumns(recs: LarkRecord[]): { missing: string[]; seen: string[] } {
   const seen = new Set(recs.flatMap((r) => Object.keys(r.fields ?? {})));
-  return { missing: ['Client Status', 'Sales PIC', 'Total Project Value', 'Closed Date'].filter((c) => !seen.has(c)), seen: [...seen].sort() };
+  // Closed Date is optional (the row's added date stands in), so only the columns the count cannot do without.
+  return { missing: ['Client Status', 'Sales PIC', 'Total Project Value'].filter((c) => !seen.has(c)), seen: [...seen].sort() };
 }
 
 export async function loadCi(): Promise<SalesData<CiTarget[]>> {
@@ -138,7 +140,7 @@ export async function loadCi(): Promise<SalesData<CiTarget[]>> {
   const { by, undated } = closedSince(rows, start);
   const { missing, seen } = missingColumns(rows);
   if (cases && missing.length) warnings.push(`"SC 2026" has no ${missing.map((c) => `"${c}"`).join(', ')} column (or it is empty in every row). Columns found: ${seen.join(', ') || 'none'}.`);
-  else if (undated) warnings.push(`${undated} Closed Sales ${undated === 1 ? 'row has' : 'rows have'} no Closed Date in "SC 2026", so ${undated === 1 ? 'it is' : 'they are'} left out of ${label} sales.`);
+  else if (undated) warnings.push(`${undated} Closed Sales ${undated === 1 ? 'row has' : 'rows have'} no Closed Date in "SC 2026", so the date ${undated === 1 ? 'it was' : 'they were'} added to Lark decides whether ${undated === 1 ? 'it counts' : 'they count'} for ${label}. Fill in Closed Date for exact figures.`);
   return {
     generatedAt: Date.now(),
     rows: targets.map(mapTarget).map((t) => {

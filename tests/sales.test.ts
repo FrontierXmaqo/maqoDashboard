@@ -74,24 +74,25 @@ test('year pace runs Sep to Aug for both Residential and C&I', () => {
 
 test('C&I closed sales: per Sales PIC, only from 1 Sep 2026, whatever the status spacing', () => {
   const since = Date.UTC(2026, 8, 1) - 8 * 3600_000; // 1 Sep 2026, Malaysia time
-  const c = (status: string, closed: number | null, rm: number, pic = amy) =>
-    ({ record_id: String(Math.random()), fields: { 'Client Status': status, 'Sales PIC': pic, 'Closed Date': closed ?? undefined, 'Total Project Value': rm, 'System Size (kWp)': 10 } });
+  const c = (status: string, closed: number | null, rm: number, pic = amy, added?: number) =>
+    ({ record_id: String(Math.random()), created_time: added, fields: { 'Client Status': status, 'Sales PIC': pic, 'Closed Date': closed ?? undefined, 'Total Project Value': rm, 'System Size (kWp)': 10 } });
   const { by, undated } = closedSince([
     c('Closed Sales', Date.UTC(2026, 9, 5), 100_000),
     c('Closed Sales ', Date.UTC(2026, 8, 1), 50_000), // 1 Sep counts
     c('Closed Sales', Date.UTC(2026, 7, 20), 999_999), // Aug 2026: last year, left out
     c('Hot Lead', Date.UTC(2026, 9, 5), 999_999),
-    c('Closed Sales', null, 999_999), // no Closed Date: left out, counted as undated
+    c('Closed Sales', null, 999_999, amy, Date.UTC(2026, 6, 1)), // no Closed Date, added July: left out
+    c('Closed Sales', null, 30_000, amy, Date.UTC(2026, 9, 20)), // no Closed Date, added Oct: counts
     c('Closed Sales', Date.UTC(2026, 10, 1), 70_000, ben),
   ], since);
-  assert.deepEqual(by.get('ou_a'), { rm: 150_000, kwp: 20, n: 2 });
+  assert.deepEqual(by.get('ou_a'), { rm: 180_000, kwp: 30, n: 3 });
   assert.deepEqual(by.get('ou_b'), { rm: 70_000, kwp: 10, n: 1 });
-  assert.equal(undated, 1);
+  assert.equal(undated, 2);
 });
 
 test('C&I closed sales: names the columns SC 2026 is missing', () => {
   const r = { record_id: 'x', fields: { 'Client Status': 'Closed Sales', 'Sales PIC': amy, 'Close Date': 1 } };
-  assert.deepEqual(missingColumns([r]), { missing: ['Total Project Value', 'Closed Date'], seen: ['Client Status', 'Close Date', 'Sales PIC'] });
+  assert.deepEqual(missingColumns([r]), { missing: ['Total Project Value'], seen: ['Client Status', 'Close Date', 'Sales PIC'] });
 });
 
 test('licensing: resi ATAP rows and C&I per-authority rows, summary and stale flag', async () => {

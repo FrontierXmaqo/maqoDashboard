@@ -20,7 +20,7 @@ export default function CiSales({ data }: { data: SalesData<CiTarget[]> }) {
       <div className="topbar">
         <div>
           <h1 className="title">C&amp;I sales</h1>
-          <p className="muted">Live from Lark. Targets from the Target table; closed sales from SC 2026 (Client Status = Closed Sales) with a Closed Date in {fy} (from 1 Sep). Department target RM 30M.</p>
+          <p className="muted">Live from Lark. Targets from the Target table; closed sales from SC 2026 (Client Status = Closed Sales) dated in {fy} (from 1 Sep). Department target RM 30M.</p>
         </div>
         <LarkLink href={CI_SC_LARK_URL}>Open SC 2026 in Lark</LarkLink>
       </div>
