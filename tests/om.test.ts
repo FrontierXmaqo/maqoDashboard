@@ -1,21 +1,43 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildOm } from '../lib/data/om.ts';
+import { daysLeft, mapOmTask, todayMYT } from '../lib/data/om.ts';
 
-const f = (field_name: string, type = 1) => ({ field_id: field_name, field_name, type });
-
-test('O&M table: key columns only, in set order, values as display text', () => {
-  const fields = [f('Progress notes'), f('Start date', 5), f('Task'), f('Task Responsible', 11), f('Estimate Deadline', 5), f('Department')];
-  const records = [
-    { record_id: 'r1', fields: { Task: [{ type: 'text', text: 'Feature bug fixes' }], 'Start date': Date.UTC(2026, 7, 1), 'Task Responsible': [{ id: 'ou_1', name: 'Fahmi' }], 'Estimate Deadline': Date.UTC(2026, 9, 3), 'Progress notes': 'long text' } },
-    { record_id: 'r2', fields: {} },
-  ];
-  const out = buildOm(fields, records);
-  assert.deepEqual(out.columns, ['Task', 'Task Responsible', 'Start date', 'Estimate Deadline']);
-  assert.deepEqual(out.rows[0].cells, ['Feature bug fixes', 'Fahmi', '01 Aug 2026', '03 Oct 2026']);
-  assert.deepEqual(out.rows[1].cells, ['', '', '', '']);
+test('O&M task: reads the key Lark columns', () => {
+  const t = mapOmTask({
+    record_id: 'r1',
+    fields: {
+      Task: [{ type: 'text', text: 'Feature bug fixes' }],
+      'Proj Name': 'Angenet Sdn Bhd',
+      'Project Status (Handover)': 'Troubleshooting',
+      'Task Status': 'Completed',
+      Priority: 'Important',
+      'Task Responsible': [{ id: 'ou_1', name: 'Fahmi' }],
+      'Estimate Deadline': 1790985600000,
+    },
+  });
+  assert.equal(t.title, 'Feature bug fixes');
+  assert.equal(t.project, 'Angenet Sdn Bhd');
+  assert.equal(t.handover, 'Troubleshooting');
+  assert.equal(t.stage, 'done');
+  assert.equal(t.priority, 'high');
+  assert.deepEqual(t.people.map((p) => p.name), ['Fahmi']);
+  assert.equal(t.deadline, 1790985600000);
 });
 
-test('O&M table: shows every column when none of the key columns exist', () => {
-  assert.deepEqual(buildOm([f('A'), f('B')], []).columns, ['A', 'B']);
+test('O&M task: empty record is safe', () => {
+  const t = mapOmTask({ record_id: 'r2', fields: {} });
+  assert.equal(t.title, 'Untitled task');
+  assert.equal(t.stage, 'notset');
+  assert.equal(t.deadline, null);
+  assert.deepEqual(t.people, []);
+});
+
+test('daysLeft counts Malaysia calendar days', () => {
+  // 30 Nov 2026 23:30 MYT is still "today" on 30 Nov.
+  const today = todayMYT(Date.UTC(2026, 10, 30, 15, 30));
+  const myt = (d: number) => Date.UTC(2026, 10, d) - 8 * 3_600_000; // midnight MYT
+  assert.equal(daysLeft(myt(30), today), 0);
+  assert.equal(daysLeft(myt(29), today), -1);
+  assert.equal(daysLeft(myt(7), today), -23);
+  assert.equal(daysLeft(Date.UTC(2026, 11, 7) - 8 * 3_600_000, today), 7);
 });
