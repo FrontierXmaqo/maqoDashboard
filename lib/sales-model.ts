@@ -120,7 +120,7 @@ export type ResiProject = {
 export type CiTarget = {
   sales: PersonRef[];
   target: number | null;
-  /** Sales Achivement (RM): closed sales. */
+  /** Closed sales (RM) this financial year, from SE 2026 (Closed Date on or after 1 Sep). */
   achievement: number;
   closedKwp: number;
   hotRm: number;

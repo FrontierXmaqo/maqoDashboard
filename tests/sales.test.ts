@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { closedCounts, mapCiEvents, mapResi, mapResiSale, mapTarget } from '../lib/data/sales.ts';
+import { closedSince, mapCiEvents, mapResi, mapResiSale, mapTarget } from '../lib/data/sales.ts';
 import { financialYear, resiByPerson, resiEvents, resiSalesStats, salesSummary, yearPace } from '../lib/sales-model.ts';
 
 const amy = [{ id: 'ou_a', name: 'Amy' }];
@@ -71,11 +71,21 @@ test('year pace runs Sep to Aug for both Residential and C&I', () => {
   assert.equal(yearPace(kl(2027, 8, 1)), 0); // 1 Sep 2027: next year starts
 });
 
-test('closed deals are counted per Sales PIC, whatever the status spacing', () => {
-  const c = (status: string, pic = amy) => ({ record_id: String(Math.random()), fields: { 'Client Status': status, 'Sales PIC': pic } });
-  const m = closedCounts([c('Closed Sales'), c('Closed Sales '), c('Hot Lead'), c('Closed Sales', ben)]);
-  assert.equal(m.get('ou_a'), 2);
-  assert.equal(m.get('ou_b'), 1);
+test('C&I closed sales: per Sales PIC, only from 1 Sep 2026, whatever the status spacing', () => {
+  const since = Date.UTC(2026, 8, 1) - 8 * 3600_000; // 1 Sep 2026, Malaysia time
+  const c = (status: string, closed: number | null, rm: number, pic = amy) =>
+    ({ record_id: String(Math.random()), fields: { 'Client Status': status, 'Sales PIC': pic, 'Closed Date': closed ?? undefined, 'Total Project Value': rm, 'System Size (kWp)': 10 } });
+  const { by, undated } = closedSince([
+    c('Closed Sales', Date.UTC(2026, 9, 5), 100_000),
+    c('Closed Sales ', Date.UTC(2026, 8, 1), 50_000), // 1 Sep counts
+    c('Closed Sales', Date.UTC(2026, 7, 20), 999_999), // Aug 2026: last year, left out
+    c('Hot Lead', Date.UTC(2026, 9, 5), 999_999),
+    c('Closed Sales', null, 999_999), // no Closed Date: left out, counted as undated
+    c('Closed Sales', Date.UTC(2026, 10, 1), 70_000, ben),
+  ], since);
+  assert.deepEqual(by.get('ou_a'), { rm: 150_000, kwp: 20, n: 2 });
+  assert.deepEqual(by.get('ou_b'), { rm: 70_000, kwp: 10, n: 1 });
+  assert.equal(undated, 1);
 });
 
 test('licensing: resi ATAP rows and C&I per-authority rows, summary and stale flag', async () => {
