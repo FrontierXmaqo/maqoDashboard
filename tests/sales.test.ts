@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { closedSince, missingColumns, mapCiEvents, mapResi, mapResiSale, mapTarget } from '../lib/data/sales.ts';
+import { closedSales, missingColumns, mapCiEvents, mapResi, mapResiSale, mapTarget } from '../lib/data/sales.ts';
 import { financialYear, resiByPerson, resiEvents, resiSalesStats, salesSummary, yearPace } from '../lib/sales-model.ts';
 
 const amy = [{ id: 'ou_a', name: 'Amy' }];
@@ -72,27 +72,23 @@ test('year pace runs Sep to Aug for both Residential and C&I', () => {
   assert.equal(yearPace(kl(2027, 8, 1)), 0); // 1 Sep 2027: next year starts
 });
 
-test('C&I closed sales: per Sales PIC, only from 1 Sep 2026, whatever the status spacing', () => {
-  const since = Date.UTC(2026, 8, 1) - 8 * 3600_000; // 1 Sep 2026, Malaysia time
-  const c = (status: string, closed: number | null, rm: number, pic = amy, added?: number) =>
-    ({ record_id: String(Math.random()), created_time: added, fields: { 'Client Status': status, 'Sales PIC': pic, 'Closed Date': closed ?? undefined, 'Total Project Value': rm, 'System Size (kWp)': 10 } });
-  const { by, undated } = closedSince([
-    c('Closed Sales', Date.UTC(2026, 9, 5), 100_000),
-    c('Closed Sales ', Date.UTC(2026, 8, 1), 50_000), // 1 Sep counts
-    c('Closed Sales', Date.UTC(2026, 7, 20), 999_999), // Aug 2026: last year, left out
-    c('Hot Lead', Date.UTC(2026, 9, 5), 999_999),
-    c('Closed Sales', null, 999_999, amy, Date.UTC(2026, 6, 1)), // no Closed Date, added July: left out
-    c('Closed Sales', null, 30_000, amy, Date.UTC(2026, 9, 20)), // no Closed Date, added Oct: counts
-    c('Closed Sales', Date.UTC(2026, 10, 1), 70_000, ben),
-  ], since);
+test('C&I closed sales: per Sales PIC, no date filter, whatever the status spacing', () => {
+  const c = (status: string, rm: number, pic = amy) =>
+    ({ record_id: String(Math.random()), fields: { 'Client Status': status, 'Sales PIC': pic, 'Total (RM)': rm, 'System Size (kWp)': 10 } });
+  const by = closedSales([
+    c('Closed Sales', 100_000),
+    c('Closed Sales ', 50_000),
+    c('Hot Lead', 999_999),
+    c('Closed Sales', 30_000),
+    c('Closed Sales', 70_000, ben),
+  ]);
   assert.deepEqual(by.get('ou_a'), { rm: 180_000, kwp: 30, n: 3 });
   assert.deepEqual(by.get('ou_b'), { rm: 70_000, kwp: 10, n: 1 });
-  assert.equal(undated, 2);
 });
 
 test('C&I closed sales: column names match whatever the case or spacing', () => {
   const r = { record_id: 'y', created_time: Date.UTC(2026, 9, 1), fields: { 'Client status ': 'Closed Sales', 'sales  PIC': amy, 'Total project value': 5000 } };
-  assert.deepEqual(closedSince([r], 0).by.get('ou_a'), { rm: 5000, kwp: 0, n: 1 });
+  assert.deepEqual(closedSales([r]).get('ou_a'), { rm: 5000, kwp: 0, n: 1 });
   assert.deepEqual(missingColumns([r]).missing, []);
 });
 
