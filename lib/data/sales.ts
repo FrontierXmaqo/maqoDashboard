@@ -120,7 +120,7 @@ export function closedSince(recs: LarkRecord[], since: number) {
     const id = users(col(f, 'Sales PIC'))[0]?.openId;
     if (at == null || at < since || !id) continue;
     const row = by.get(id) ?? { rm: 0, kwp: 0, n: 0 };
-    row.rm += num(col(f, 'Total Project Value')) ?? 0;
+    row.rm += num(col(f, 'Total Project Value') ?? col(f, 'Total (RM)')) ?? 0; // SC 2026 names it "Total (RM)"
     row.kwp += num(col(f, 'System Size (kWp)')) ?? 0;
     row.n++;
     by.set(id, row);
@@ -133,7 +133,9 @@ export function missingColumns(recs: LarkRecord[]): { missing: string[]; seen: s
   const seen = new Set(recs.flatMap((r) => Object.keys(r.fields ?? {})));
   const keys = new Set([...seen].map(key));
   // Closed Date is optional (the row's added date stands in), so only the columns the count cannot do without.
-  return { missing: ['Client Status', 'Sales PIC', 'Total Project Value'].filter((c) => !keys.has(key(c))), seen: [...seen].sort() };
+  const need = ['Client Status', 'Sales PIC'].filter((c) => !keys.has(key(c)));
+  if (!keys.has(key('Total Project Value')) && !keys.has(key('Total (RM)'))) need.push('Total Project Value');
+  return { missing: need, seen: [...seen].sort() };
 }
 
 export async function loadCi(): Promise<SalesData<CiTarget[]>> {
