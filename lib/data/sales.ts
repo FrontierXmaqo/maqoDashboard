@@ -3,7 +3,7 @@
 
 import { READ_CACHE_SECONDS } from '../../config/app.ts';
 import { searchAllRecords, type LarkRecord } from '../lark/records.ts';
-import { CI_BASE, CI_SE_LARK_URL, financialYear, RESI_BASE, RESI_SALES_BASE, RESI_STAGES, type CiTarget, type SalesEvent, type ResiProject, type ResiSale, type SalesData } from '../sales-model.ts';
+import { CI_BASE, CI_SE_LARK_URL, RESI_BASE, RESI_SALES_BASE, RESI_STAGES, type CiTarget, type SalesEvent, type ResiProject, type ResiSale, type SalesData } from '../sales-model.ts';
 import { cached } from './cache.ts';
 import { datetime, display, num, single, users } from './parse.ts';
 import { fixturesEnabled } from './fixtures.ts';
@@ -98,8 +98,7 @@ export async function loadResi(): Promise<SalesData<{ projects: ResiProject[]; s
 
 /**
  * C&I closed sales per Sales PIC open_id, counted the way the Target table does (Client Status = Closed Sales,
- * Total Project Value), but only deals dated on or after `since`. The date is Closed Date, or when it is empty
- * the date the row was added in Lark; those are counted in `undated` so the page can say so.
+ * Total Project Value). No date filter: SC 2026 holds this year's deals only.
  */
 /** Column name as the team may have typed it: ignores case and extra spaces ("Client status ", "client  Status"). */
 const key = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
@@ -108,31 +107,26 @@ const col = (f: Record<string, unknown>, name: string) => {
   return k == null ? undefined : f[k];
 };
 
-export function closedSince(recs: LarkRecord[], since: number) {
+export function closedSales(recs: LarkRecord[]) {
   const by = new Map<string, { rm: number; kwp: number; n: number }>();
-  let undated = 0;
   for (const r of recs) {
     const f = r.fields ?? {};
     if (!(single(col(f, 'Client Status')) ?? '').trim().toLowerCase().startsWith('closed')) continue;
-    const closed = datetime(col(f, 'Closed Date'));
-    if (closed == null) undated++;
-    const at = closed ?? r.created_time ?? null;
     const id = users(col(f, 'Sales PIC'))[0]?.openId;
-    if (at == null || at < since || !id) continue;
+    if (!id) continue;
     const row = by.get(id) ?? { rm: 0, kwp: 0, n: 0 };
     row.rm += num(col(f, 'Total Project Value') ?? col(f, 'Total (RM)')) ?? 0; // SC 2026 names it "Total (RM)"
     row.kwp += num(col(f, 'System Size (kWp)')) ?? 0;
     row.n++;
     by.set(id, row);
   }
-  return { by, undated };
+  return by;
 }
 
-/** Columns closedSince reads that no row in the table has. Lark leaves empty cells out, so "missing" = never filled or misnamed. */
+/** Columns closedSales reads that no row in the table has. Lark leaves empty cells out, so "missing" = never filled or misnamed. */
 export function missingColumns(recs: LarkRecord[]): { missing: string[]; seen: string[] } {
   const seen = new Set(recs.flatMap((r) => Object.keys(r.fields ?? {})));
   const keys = new Set([...seen].map(key));
-  // Closed Date is optional (the row's added date stands in), so only the columns the count cannot do without.
   const need = ['Client Status', 'Sales PIC'].filter((c) => !keys.has(key(c)));
   if (!keys.has(key('Total Project Value')) && !keys.has(key('Total (RM)'))) need.push('Total Project Value');
   return { missing: need, seen: [...seen].sort() };
@@ -146,11 +140,9 @@ export async function loadCi(): Promise<SalesData<CiTarget[]>> {
     read(CI_BASE, CI_SC).catch((e) => (warnings.push(`Could not read closed sales from "SC 2026": ${describe(e)}`), null)),
   ]);
   const rows = cases ?? [];
-  const { start, label } = financialYear(Date.now());
-  const { by, undated } = closedSince(rows, start);
+  const by = closedSales(rows);
   const { missing, seen } = missingColumns(rows);
   if (cases && missing.length) warnings.push(`"SC 2026" has no ${missing.map((c) => `"${c}"`).join(', ')} column (or it is empty in every row). Columns found: ${seen.join(', ') || 'none'}.`);
-  else if (undated) warnings.push(`${undated} Closed Sales ${undated === 1 ? 'row has' : 'rows have'} no Closed Date in "SC 2026", so the date ${undated === 1 ? 'it was' : 'they were'} added to Lark decides whether ${undated === 1 ? 'it counts' : 'they count'} for ${label}. Fill in Closed Date for exact figures.`);
   return {
     generatedAt: Date.now(),
     rows: targets.map(mapTarget).map((t) => {
